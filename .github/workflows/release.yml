@@ -133,7 +133,8 @@ jobs:
   publish-npm:
     name: Publish to npm
     needs: verify
-    if: needs.verify.outputs.publish == 'true'
+    # Disabled until the npm package is registered. Set repository variable ENABLE_NPM_PUBLISH=true to enable.
+    if: needs.verify.outputs.publish == 'true' && vars.ENABLE_NPM_PUBLISH == 'true'
     runs-on: ubuntu-latest
     environment: npm
     permissions:
