@@ -7,7 +7,7 @@ Zero third-party dependencies. Runs on Python 3.10+ (TOML configs require 3.11+)
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 BUILTIN_CONFIG = {
   "$schema": "./providers.schema.json",
