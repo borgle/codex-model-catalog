@@ -96,7 +96,7 @@ def build() -> None:
     parts.append("")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(parts), encoding="utf-8")
+    OUT.write_text("\n".join(parts), encoding="utf-8", newline="\n")
     print(f"Wrote {OUT} ({OUT.stat().st_size} bytes)")
 
 
