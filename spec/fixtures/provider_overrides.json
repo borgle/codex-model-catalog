@@ -1,0 +1,80 @@
+{
+  "name": "provider_overrides",
+  "provider_config": {
+    "include": ["^deepseek-"],
+    "exclude": ["legacy"],
+    "default_efforts": ["low", "medium", "high"],
+    "preferred_default_effort": "medium",
+    "base_instructions_template": "Custom instructions for {name}.",
+    "model_overrides": {
+      "deepseek-reasoner": {
+        "display_name": "DeepSeek R1",
+        "context_window": 128000,
+        "max_context_window": 128000,
+        "supports_reasoning_summaries": true
+      }
+    }
+  },
+  "input": {
+    "data": [
+      { "id": "other-model" },
+      { "id": "deepseek-legacy" },
+      { "id": "deepseek-chat", "name": "DeepSeek Chat" },
+      { "id": "deepseek-reasoner", "name": "DeepSeek Reasoner" }
+    ]
+  },
+  "expected": {
+    "models": [
+      {
+        "slug": "deepseek-chat",
+        "display_name": "DeepSeek Chat",
+        "description": "DeepSeek Chat",
+        "default_reasoning_level": "medium",
+        "supported_reasoning_levels": [
+          { "effort": "low", "description": "Fast" },
+          { "effort": "medium", "description": "Balanced" },
+          { "effort": "high", "description": "Deep" }
+        ],
+        "visibility": "list",
+        "supported_in_api": true,
+        "priority": 0,
+        "shell_type": "shell_command",
+        "base_instructions": "Custom instructions for DeepSeek Chat.",
+        "supports_reasoning_summaries": false,
+        "default_reasoning_summary": "none",
+        "support_verbosity": false,
+        "prefer_websockets": false,
+        "apply_patch_tool_type": "freeform",
+        "experimental_supported_tools": [],
+        "input_modalities": ["text"],
+        "truncation_policy": { "mode": "bytes", "limit": 10000 }
+      },
+      {
+        "slug": "deepseek-reasoner",
+        "display_name": "DeepSeek R1",
+        "description": "DeepSeek Reasoner",
+        "default_reasoning_level": "medium",
+        "supported_reasoning_levels": [
+          { "effort": "low", "description": "Fast" },
+          { "effort": "medium", "description": "Balanced" },
+          { "effort": "high", "description": "Deep" }
+        ],
+        "visibility": "list",
+        "supported_in_api": true,
+        "priority": 1,
+        "shell_type": "shell_command",
+        "base_instructions": "Custom instructions for DeepSeek Reasoner.",
+        "supports_reasoning_summaries": true,
+        "default_reasoning_summary": "none",
+        "support_verbosity": false,
+        "prefer_websockets": false,
+        "apply_patch_tool_type": "freeform",
+        "experimental_supported_tools": [],
+        "input_modalities": ["text"],
+        "truncation_policy": { "mode": "bytes", "limit": 10000 },
+        "context_window": 128000,
+        "max_context_window": 128000
+      }
+    ]
+  }
+}

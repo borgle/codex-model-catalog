@@ -1,0 +1,12 @@
+name = "codex-model-catalog"
+main = "dist/worker.js"
+compatibility_date = "2025-01-01"
+
+[build]
+command = "npm run build"
+
+[vars]
+MODELS_CACHE_TTL = "300"
+# DEFAULT_PROVIDER = "deepseek"
+# CORS_ORIGIN = "*"
+# PROVIDER_MY_RELAY_MODELS_URL = "https://relay.example.com/v1/models"

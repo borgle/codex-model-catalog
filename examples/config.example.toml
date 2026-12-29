@@ -1,0 +1,23 @@
+# Copy to config.toml and run: codexcat serve --config config.toml
+# Requires Python 3.11+ (stdlib tomllib). On Python 3.10 use config.json instead.
+
+[server]
+host = "127.0.0.1"
+port = 8787
+cache_ttl = 300
+cache_max_entries = 256
+debug = false
+
+[providers.my-relay]
+base_url = "https://relay.example.com/v1"
+aliases = ["relay"]
+timeout = 30
+exclude = ["embedding", "tts", "whisper"]
+default_efforts = ["low", "medium", "high"]
+preferred_default_effort = "medium"
+
+[providers.my-relay.model_overrides.custom-reasoner]
+display_name = "Custom Reasoner"
+context_window = 128000
+max_context_window = 128000
+supports_reasoning_summaries = true

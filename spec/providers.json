@@ -1,0 +1,78 @@
+{
+  "$schema": "./providers.schema.json",
+  "version": 1,
+  "auth_headers": [
+    "authorization",
+    "x-api-key",
+    "api-key",
+    "x-goog-api-key",
+    "x-opencode-org-id",
+    "x-org-id"
+  ],
+  "defaults": {
+    "timeout": 60,
+    "cache_ttl": 300,
+    "default_efforts": ["low", "high"],
+    "preferred_default_effort": "high",
+    "shell_type": "shell_command",
+    "apply_patch_tool_type": "freeform",
+    "truncation_policy": {
+      "mode": "bytes",
+      "limit": 10000
+    },
+    "base_instructions_template": "You are a coding agent running in Codex using {name}. Follow the user's instructions carefully."
+  },
+  "providers": {
+    "opencode-go": {
+      "models_url": "https://opencode.ai/inference/go/v1/models"
+    },
+    "opencode": {
+      "models_url": "https://opencode.ai/inference/v1/models"
+    },
+    "deepseek": {
+      "models_url": "https://api.deepseek.com/v1/models"
+    },
+    "openrouter": {
+      "models_url": "https://openrouter.ai/api/v1/models"
+    },
+    "moonshot": {
+      "models_url": "https://api.moonshot.cn/v1/models",
+      "aliases": ["kimi"]
+    },
+    "zhipu": {
+      "models_url": "https://open.bigmodel.cn/api/paas/v4/models",
+      "aliases": ["glm"]
+    },
+    "dashscope": {
+      "models_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/models",
+      "aliases": ["qwen"]
+    },
+    "minimax": {
+      "models_url": "https://api.minimax.chat/v1/models"
+    },
+    "siliconflow": {
+      "models_url": "https://api.siliconflow.cn/v1/models"
+    },
+    "together": {
+      "models_url": "https://api.together.xyz/v1/models"
+    },
+    "groq": {
+      "models_url": "https://api.groq.com/openai/v1/models"
+    },
+    "mistral": {
+      "models_url": "https://api.mistral.ai/v1/models"
+    },
+    "xai": {
+      "models_url": "https://api.x.ai/v1/models"
+    },
+    "fireworks": {
+      "models_url": "https://api.fireworks.ai/inference/v1/models"
+    },
+    "openai": {
+      "models_url": "https://api.openai.com/v1/models"
+    },
+    "borgle": {
+      "models_url": "https://api.borgle.io/v1/models"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "bare_array",
+  "provider_config": {},
+  "input": [
+    {
+      "model": "coder-mini",
+      "name": "Coder Mini",
+      "context_window": 128000,
+      "capabilities": {
+        "reasoning": {
+          "supported": true,
+          "effort": ["minimal", "medium"]
+        }
+      }
+    }
+  ],
+  "expected": {
+    "models": [
+      {
+        "slug": "coder-mini",
+        "display_name": "Coder Mini",
+        "description": "Coder Mini",
+        "default_reasoning_level": "medium",
+        "supported_reasoning_levels": [
+          { "effort": "minimal", "description": "Minimal" },
+          { "effort": "medium", "description": "Balanced" }
+        ],
+        "visibility": "list",
+        "supported_in_api": true,
+        "priority": 0,
+        "shell_type": "shell_command",
+        "base_instructions": "You are a coding agent running in Codex using Coder Mini. Follow the user's instructions carefully.",
+        "supports_reasoning_summaries": true,
+        "default_reasoning_summary": "none",
+        "support_verbosity": false,
+        "prefer_websockets": false,
+        "apply_patch_tool_type": "freeform",
+        "experimental_supported_tools": [],
+        "input_modalities": ["text"],
+        "truncation_policy": { "mode": "bytes", "limit": 10000 },
+        "context_window": 128000,
+        "max_context_window": 128000
+      }
+    ]
+  }
+}

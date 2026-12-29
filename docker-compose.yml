@@ -1,0 +1,23 @@
+services:
+  codex-model-catalog:
+    image: ghcr.io/borgle/codex-model-catalog:latest
+    # To build locally instead:
+    # build: .
+    container_name: codex-model-catalog
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      # Bound to loopback by default so other machines on the LAN cannot hit it.
+      - "127.0.0.1:8787:8787"
+    environment:
+      MODELS_CACHE_TTL: "300"
+      # DEFAULT_PROVIDER: "deepseek"
+      # PROVIDER_MY_RELAY_MODELS_URL: "https://relay.example.com/v1/models"
+    # Optional custom config file:
+    # volumes:
+    #   - ./config.json:/config/config.json:ro
+    # command: ["serve", "--config", "/config/config.json"]

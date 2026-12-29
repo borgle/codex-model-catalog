@@ -1,0 +1,14 @@
+.git
+.github
+__pycache__
+*.py[cod]
+.pytest_cache
+.venv
+dist
+build
+*.egg-info
+node_modules
+typescript/dist
+typescript/src/providers.data.ts
+.env
+*.local

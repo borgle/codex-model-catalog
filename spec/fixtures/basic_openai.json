@@ -1,0 +1,89 @@
+{
+  "name": "basic_openai",
+  "provider_config": {},
+  "input": {
+    "object": "list",
+    "data": [
+      {
+        "id": "gpt-test-reasoner",
+        "name": "GPT Test Reasoner",
+        "description": "Reasoning model with image input",
+        "capabilities": {
+          "reasoning": {
+            "supported": true,
+            "effort": ["low", "medium", "high", "xhigh", "invalid"]
+          }
+        },
+        "modalities": {
+          "input": ["text", "image/png"]
+        },
+        "limit": {
+          "context": 200000
+        }
+      },
+      {
+        "id": "plain-model",
+        "context_length": 64000
+      },
+      {
+        "comment": "missing id should be skipped"
+      }
+    ]
+  },
+  "expected": {
+    "models": [
+      {
+        "slug": "gpt-test-reasoner",
+        "display_name": "GPT Test Reasoner",
+        "description": "Reasoning model with image input",
+        "default_reasoning_level": "high",
+        "supported_reasoning_levels": [
+          { "effort": "low", "description": "Fast" },
+          { "effort": "medium", "description": "Balanced" },
+          { "effort": "high", "description": "Deep" },
+          { "effort": "xhigh", "description": "Extra high" }
+        ],
+        "visibility": "list",
+        "supported_in_api": true,
+        "priority": 0,
+        "shell_type": "shell_command",
+        "base_instructions": "You are a coding agent running in Codex using GPT Test Reasoner. Follow the user's instructions carefully.",
+        "supports_reasoning_summaries": true,
+        "default_reasoning_summary": "none",
+        "support_verbosity": false,
+        "prefer_websockets": false,
+        "apply_patch_tool_type": "freeform",
+        "experimental_supported_tools": [],
+        "input_modalities": ["text", "image"],
+        "truncation_policy": { "mode": "bytes", "limit": 10000 },
+        "context_window": 200000,
+        "max_context_window": 200000
+      },
+      {
+        "slug": "plain-model",
+        "display_name": "plain-model",
+        "description": "plain-model",
+        "default_reasoning_level": "high",
+        "supported_reasoning_levels": [
+          { "effort": "low", "description": "Fast" },
+          { "effort": "high", "description": "Deep" }
+        ],
+        "visibility": "list",
+        "supported_in_api": true,
+        "priority": 1,
+        "shell_type": "shell_command",
+        "base_instructions": "You are a coding agent running in Codex using plain-model. Follow the user's instructions carefully.",
+        "supports_reasoning_summaries": false,
+        "default_reasoning_summary": "none",
+        "support_verbosity": false,
+        "prefer_websockets": false,
+        "apply_patch_tool_type": "freeform",
+        "experimental_supported_tools": [],
+        "input_modalities": ["text"],
+        "truncation_policy": { "mode": "bytes", "limit": 10000 },
+        "context_window": 64000,
+        "max_context_window": 64000
+      }
+    ]
+  }
+}

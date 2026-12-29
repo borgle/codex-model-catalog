@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run unit and fixture conformance tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Verify standalone script builds and runs
+        run: |
+          python scripts/build_standalone.py
+          python standalone/codexcat.py check
+          python standalone/codexcat.py providers --json > /dev/null
+
+      - name: Validate spec/providers.json against JSON Schema
+        if: matrix.python-version == '3.12'
+        run: |
+          python -m pip install --no-cache-dir jsonschema build
+          python -c "
+          import json, pathlib, jsonschema
+          spec = json.loads(pathlib.Path('spec/providers.json').read_text(encoding='utf-8'))
+          schema = json.loads(pathlib.Path('spec/providers.schema.json').read_text(encoding='utf-8'))
+          jsonschema.validate(instance=spec, schema=schema)
+          print('spec/providers.json is valid')
+          "
+          python -m build --outdir dist
+
+      - name: Verify standalone script has no drift
+        if: matrix.python-version == '3.12'
+        run: git diff --exit-code standalone/codexcat.py
+
+  typescript:
+    name: TypeScript (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typescript
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install devDependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+
+      - name: Typecheck, build, and run shared fixture tests
+        run: |
+          npm run typecheck
+          npm test
+
+  docker:
+    name: Docker build check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: codex-model-catalog:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

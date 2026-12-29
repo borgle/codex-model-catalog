@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/borgle/codex-model-catalog/main/spec/providers.schema.json",
+  "title": "codex-model-catalog configuration",
+  "description": "Shared provider catalog and optional runtime configuration for codex-model-catalog (Python, TypeScript/Node, Cloudflare Workers, Vercel Edge).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": { "type": "string", "default": "127.0.0.1" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8787 },
+        "default_provider": { "type": ["string", "null"] },
+        "cache_ttl": { "type": "integer", "minimum": 0, "default": 300 },
+        "cache_max_entries": { "type": "integer", "minimum": 0, "default": 256 },
+        "cors_origin": { "type": ["string", "null"] },
+        "debug": { "type": "boolean", "default": false }
+      }
+    },
+    "auth_headers": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Request headers (case-insensitive) included in the cache key fingerprint."
+    },
+    "defaults": {
+      "$ref": "#/$defs/catalogDefaults"
+    },
+    "providers": {
+      "type": "object",
+      "description": "Map of provider ID (lowercase slug) to provider configuration.",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/providerConfig"
+      }
+    }
+  },
+  "$defs": {
+    "effort": {
+      "type": "string",
+      "enum": ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
+    },
+    "truncationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "limit"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["bytes", "tokens"] },
+        "limit": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "catalogDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout": { "type": "number", "exclusiveMinimum": 0 },
+        "cache_ttl": { "type": "integer", "minimum": 0 },
+        "default_efforts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/effort" }
+        },
+        "preferred_default_effort": { "$ref": "#/$defs/effort" },
+        "shell_type": { "type": "string", "minLength": 1 },
+        "apply_patch_tool_type": { "type": "string", "minLength": 1 },
+        "truncation_policy": { "$ref": "#/$defs/truncationPolicy" },
+        "base_instructions_template": { "type": "string", "minLength": 1 }
+      }
+    },
+    "providerConfig": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "models_url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://"
+            },
+            "base_url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://"
+            },
+            "aliases": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$"
+              }
+            },
+            "timeout": { "type": "number", "exclusiveMinimum": 0 },
+            "cache_ttl": { "type": "integer", "minimum": 0 },
+            "default_headers": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "auth_headers": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "include": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "exclude": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "default_efforts": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/effort" }
+            },
+            "preferred_default_effort": { "$ref": "#/$defs/effort" },
+            "shell_type": { "type": "string", "minLength": 1 },
+            "apply_patch_tool_type": { "type": "string", "minLength": 1 },
+            "truncation_policy": { "$ref": "#/$defs/truncationPolicy" },
+            "base_instructions_template": { "type": "string", "minLength": 1 },
+            "model_overrides": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object"
+              }
+            }
+          },
+          "anyOf": [
+            { "required": ["models_url"] },
+            { "required": ["base_url"] }
+          ]
+        }
+      ]
+    }
+  }
+}
