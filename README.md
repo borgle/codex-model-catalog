@@ -193,7 +193,7 @@ codex-model-catalog/
 
 仓库已包含以下 workflows：
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：每次 push/PR 自动跑 Python 3.10–3.13 测试、JSON Schema 校验、单文件构建防漂移检查、Node 20/22 TypeScript 构建与共享 fixture 测试、Docker 构建检查。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：每次 push/PR 自动跑 Python 3.10–3.13 测试、JSON Schema 校验、单文件构建防漂移检查、Node 22/24 TypeScript 构建与共享 fixture 测试、Docker 构建检查。
 - [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `vX.Y.Z` tag 时自动校验版本号一致性，然后并行发布：
   1. **PyPI**（OIDC Trusted Publishing，免长期 Token）
   2. **npm**（OIDC Trusted Publishing + `--provenance`，也预留了 `NPM_TOKEN` 注释方案）

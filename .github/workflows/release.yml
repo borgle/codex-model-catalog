@@ -22,15 +22,15 @@ jobs:
       version: ${{ steps.ver.outputs.version }}
       publish: ${{ steps.ver.outputs.publish }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Check version consistency
         id: ver
@@ -84,9 +84,9 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -95,14 +95,20 @@ jobs:
           python -m pip install --no-cache-dir build
           python -m build --outdir dist
           python scripts/build_standalone.py
-          cp standalone/codexcat.py dist/codexcat.py
-          (cd dist && sha256sum * > SHA256SUMS.txt)
-          ls -la dist
+          mkdir -p release-assets
+          cp dist/*.whl dist/*.tar.gz standalone/codexcat.py release-assets/
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -la dist release-assets
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: python-dist
+          name: pypi-dist
           path: dist/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets
+          path: release-assets/
 
   publish-pypi:
     name: Publish to PyPI
@@ -113,9 +119,9 @@ jobs:
     permissions:
       id-token: write # OIDC Trusted Publishing (no API token secret required)
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: python-dist
+          name: pypi-dist
           path: dist/
 
       - name: Publish wheel & sdist to PyPI
@@ -137,22 +143,25 @@ jobs:
       run:
         working-directory: typescript
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
 
       - name: Install, build, and publish
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
           npm run build
-          npm publish --provenance --access public
-        # If you prefer a classic npm automation token instead of OIDC Trusted Publishing,
-        # configure secret NPM_TOKEN in GitHub and uncomment the line below:
-        # env:
-        #   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+            npm publish --provenance --access public
+          else
+            # Pure OIDC Trusted Publishing (npm >= 11.5.1, no NODE_AUTH_TOKEN injected)
+            npm publish --provenance --access public
+          fi
 
   publish-docker:
     name: Build & push Docker image (GHCR)
@@ -163,7 +172,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -215,13 +224,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: python-dist
-          path: dist/
+          name: release-assets
+          path: release-assets/
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: release-assets/*
           generate_release_notes: true
