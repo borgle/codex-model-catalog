@@ -1,7 +1,7 @@
 FROM python:3.12-alpine AS builder
 
 WORKDIR /build
-COPY pyproject.toml README.md LICENSE ./
+COPY pyproject.toml README.md README.pypi.md LICENSE ./
 COPY spec/ ./spec/
 COPY src/ ./src/
 
