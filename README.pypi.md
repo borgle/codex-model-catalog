@@ -40,6 +40,7 @@ codexcat check --config config.json            # Validate configuration
 
 - `GET /`: usage manual / landing page (HTML, `?lang=zh|en`, server-rendered with current config)
 - `GET /health` (`/livez`, `/readyz`): JSON health check (`HEAD` supported)
+- `GET /robots.txt`, `GET /sitemap.xml`, `GET /llms.txt`: crawler rules, sitemap, and LLM-friendly summary
 - `GET /providers` (`/v1/providers`): configured provider URLs and aliases
 - `GET /{provider}/v1/models` (`/{provider}/models`): converted Codex model catalog
 - `GET /v1/models`: enabled when `--default-provider` / `DEFAULT_PROVIDER` is set

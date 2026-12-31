@@ -127,6 +127,7 @@ Default routes:
 
 - `GET /`: usage manual homepage (HTML, `?lang=zh|en` to switch languages, server-rendered with the current provider list, default provider, and service address)
 - `GET /health` (plus `/livez`, `/readyz`): JSON health check (`HEAD` supported)
+- `GET /robots.txt`, `GET /sitemap.xml`, `GET /llms.txt`: crawler rules, sitemap, and LLM-friendly summary
 - `GET /providers` (or `/v1/providers`): configured providers, aliases, and their upstream URLs
 - `GET /{provider}/v1/models` (or `/{provider}/models`): fetch and convert into a Codex catalog
 - `GET /v1/models`: enabled when `--default-provider` / `DEFAULT_PROVIDER` is set

@@ -1,5 +1,72 @@
 import type { AppConfig } from "./core.js";
-import { HOMEPAGE_TEMPLATE } from "./homepage.data.js";
+import { HOMEPAGE_SITE_DATA, HOMEPAGE_TEMPLATE } from "./homepage.data.js";
+
+interface SiteData {
+  meta: Record<"zh" | "en", { title: string; description: string }>;
+  faq: Record<"zh" | "en", { q: string; a: string }[]>;
+  llms_intro: string;
+}
+
+const SITE_DATA = HOMEPAGE_SITE_DATA as unknown as SiteData;
+
+function formatInline(text: string): string {
+  return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function faqHtml(items: { q: string; a: string }[]): string {
+  return items
+    .map(
+      (item) =>
+        `<div class="faq-item"><h3>${formatInline(item.q)}</h3><p>${formatInline(item.a)}</p></div>`,
+    )
+    .join("\n");
+}
+
+function plainFaqAnswer(text: string): string {
+  return text.replaceAll("`", "");
+}
+
+export function buildRobotsTxt(baseUrl: string): string {
+  return (
+    "User-agent: *\n" +
+    "Allow: /\n" +
+    "Disallow: /health\n" +
+    "Disallow: /livez\n" +
+    "Disallow: /readyz\n" +
+    "Disallow: /providers\n" +
+    "Disallow: /v1/\n" +
+    "Disallow: /*/v1/models\n" +
+    "Disallow: /*/models\n" +
+    `Sitemap: ${baseUrl}/sitemap.xml\n`
+  );
+}
+
+export function buildSitemapXml(baseUrl: string): string {
+  const base = escapeHtml(baseUrl);
+  const en = `${base}/?lang=en`;
+  const zh = `${base}/?lang=zh`;
+  const fallback = `${base}/`;
+  const alternates =
+    `    <xhtml:link rel="alternate" hreflang="en" href="${en}"/>\n` +
+    `    <xhtml:link rel="alternate" hreflang="zh-CN" href="${zh}"/>\n` +
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="${fallback}"/>\n`;
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ' +
+    'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    `  <url>\n    <loc>${en}</loc>\n${alternates}  </url>\n` +
+    `  <url>\n    <loc>${zh}</loc>\n${alternates}  </url>\n` +
+    "</urlset>\n"
+  );
+}
+
+export function buildLlmsTxt(baseUrl: string): string {
+  const intro = SITE_DATA.llms_intro.replaceAll("{{BASE_URL}}", baseUrl).trimEnd();
+  const faqLines = SITE_DATA.faq.en
+    .map((item) => `- ${item.q} ${plainFaqAnswer(item.a)}`)
+    .join("\n");
+  return `${intro}\n\n## FAQ\n\n${faqLines}\n`;
+}
 
 export function escapeHtml(value: string): string {
   return value
@@ -90,6 +157,43 @@ export function renderHomepage(config: AppConfig, baseUrl: string, lang: string)
   const exampleBaseUrl = exampleMeta?.baseUrl ?? "";
   const exampleEnvKey = exampleMeta?.envKey ?? providerEnvKey(exampleProvider);
 
+  const meta = SITE_DATA.meta[activeLang];
+  const schemaLang = activeLang === "zh" ? "zh-CN" : "en";
+  const canonical = `${baseUrl}/?lang=${activeLang}`;
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: "codexcat",
+        alternateName: "codex-model-catalog",
+        description: meta.description,
+        url: `${baseUrl}/`,
+        inLanguage: schemaLang,
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "Any",
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        license: "https://opensource.org/licenses/MIT",
+        codeRepository: "https://github.com/borgle/codex-model-catalog",
+        sameAs: [
+          "https://github.com/borgle/codex-model-catalog",
+          "https://pypi.org/project/codex-model-catalog/",
+          "https://www.npmjs.com/package/codex-model-catalog",
+        ],
+      },
+      {
+        "@type": "FAQPage",
+        inLanguage: schemaLang,
+        mainEntity: SITE_DATA.faq[activeLang].map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: { "@type": "Answer", text: plainFaqAnswer(item.a) },
+        })),
+      },
+    ],
+  }).replace(/</g, "\\u003c");
+
   const replacements: Record<string, string> = {
     "{{LANG}}": activeLang,
     "{{BASE_URL}}": esc(baseUrl),
@@ -101,6 +205,17 @@ export function renderHomepage(config: AppConfig, baseUrl: string, lang: string)
     "{{PROVIDERS_COUNT}}": String(Object.keys(config.aliasMap).length),
     "{{PROVIDER_LIST}}": items.join("\n"),
     "{{PROVIDER_OPTIONS}}": options.join("\n"),
+    "{{TITLE}}": esc(meta.title),
+    "{{DESCRIPTION}}": esc(meta.description),
+    "{{CANONICAL_URL}}": esc(canonical),
+    "{{URL_EN}}": esc(`${baseUrl}/?lang=en`),
+    "{{URL_ZH}}": esc(`${baseUrl}/?lang=zh`),
+    "{{URL_DEFAULT}}": esc(`${baseUrl}/`),
+    "{{OG_LOCALE}}": activeLang === "zh" ? "zh_CN" : "en_US",
+    "{{OG_LOCALE_ALT}}": activeLang === "zh" ? "en_US" : "zh_CN",
+    "{{JSONLD}}": jsonLd,
+    "{{FAQ_ZH}}": faqHtml(SITE_DATA.faq.zh),
+    "{{FAQ_EN}}": faqHtml(SITE_DATA.faq.en),
   };
 
   // Single pass so placeholder-looking text inside dynamic values is never re-expanded.

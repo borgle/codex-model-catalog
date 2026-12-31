@@ -294,6 +294,14 @@ class HomepageTests(unittest.TestCase):
         self.assertIn("&quot;", html)
         self.assertIn("&lt;b&gt;&amp;&quot;&#x27;", html)
 
+        hostile = 'http://x/</script><script>alert(1)</script>'
+        hostile_html = render_homepage(cfg, hostile, "en")
+        self.assertNotIn("<script>alert(1)", hostile_html)
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', hostile_html, re.DOTALL)
+        assert match is not None
+        ld = json.loads(match.group(1))
+        self.assertTrue(any(item["@type"] == "SoftwareApplication" for item in ld["@graph"]))
+
     def test_render_without_default_provider(self) -> None:
         cfg = load_config(include_env=False)
         html = render_homepage(cfg, "http://127.0.0.1:8787", "zh")
@@ -338,6 +346,92 @@ class HomepageTests(unittest.TestCase):
             self.assertNotIn("codexcat fetch", block)
         self.assertIn("model_catalog_json", html)
         self.assertIn("codexcat fetch", html)
+
+    def test_head_metadata_and_jsonld(self) -> None:
+        server, port = self._start("deepseek")
+        try:
+            base = f"http://127.0.0.1:{port}"
+            req = urllib.request.Request(base + "/", headers={"Accept-Language": "zh-CN"})
+            with urllib.request.urlopen(req) as r:
+                html = r.read().decode("utf-8")
+            self.assertIn("<title>codexcat — Codex 模型目录转换服务", html)
+            self.assertIn('<meta name="description" content="codexcat（codex-model-catalog）', html)
+            self.assertIn(f'<link rel="canonical" href="{base}/?lang=zh">', html)
+            self.assertIn(f'<link rel="alternate" hreflang="en" href="{base}/?lang=en">', html)
+            self.assertIn(f'<link rel="alternate" hreflang="zh-CN" href="{base}/?lang=zh">', html)
+            self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{base}/">', html)
+            self.assertIn('<meta property="og:type" content="website">', html)
+            self.assertIn('<meta property="og:locale" content="zh_CN">', html)
+            self.assertIn('<meta property="og:locale:alternate" content="en_US">', html)
+            self.assertIn('<meta name="twitter:card" content="summary">', html)
+            self.assertIn('rel="icon"', html)
+            self.assertIn('href="/llms.txt"', html)
+            self.assertIn("常见问题", html)
+            self.assertIn("codexcat 是什么？", html)
+            match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL)
+            self.assertIsNotNone(match)
+            assert match is not None
+            graph = json.loads(match.group(1))["@graph"]
+            app = next(item for item in graph if item["@type"] == "SoftwareApplication")
+            faq = next(item for item in graph if item["@type"] == "FAQPage")
+            self.assertEqual(app["name"], "codexcat")
+            self.assertEqual(faq["inLanguage"], "zh-CN")
+            self.assertGreaterEqual(len(faq["mainEntity"]), 5)
+            self.assertEqual(faq["mainEntity"][0]["@type"], "Question")
+
+            req_en = urllib.request.Request(base + "/?lang=en", headers={"Accept-Language": "zh-CN"})
+            with urllib.request.urlopen(req_en) as r:
+                html_en = r.read().decode("utf-8")
+            self.assertIn("<title>codexcat — Codex model catalog proxy", html_en)
+            self.assertIn('<meta property="og:locale" content="en_US">', html_en)
+            self.assertIn("What is codexcat?", html_en)
+            match_en = re.search(r'<script type="application/ld\+json">(.*?)</script>', html_en, re.DOTALL)
+            assert match_en is not None
+            graph_en = json.loads(match_en.group(1))["@graph"]
+            faq_en = next(item for item in graph_en if item["@type"] == "FAQPage")
+            self.assertEqual(faq_en["inLanguage"], "en")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_crawler_endpoints(self) -> None:
+        server, port = self._start("deepseek")
+        try:
+            base = f"http://127.0.0.1:{port}"
+            with urllib.request.urlopen(base + "/robots.txt") as r:
+                self.assertTrue(r.headers["Content-Type"].startswith("text/plain"))
+                robots = r.read().decode("utf-8")
+            self.assertIn("Allow: /", robots)
+            self.assertIn("Disallow: /*/v1/models", robots)
+            self.assertIn(f"Sitemap: {base}/sitemap.xml", robots)
+
+            with urllib.request.urlopen(base + "/sitemap.xml") as r:
+                self.assertTrue(r.headers["Content-Type"].startswith("application/xml"))
+                sitemap_text = r.read().decode("utf-8")
+            self.assertTrue(sitemap_text.startswith('<?xml version="1.0" encoding="UTF-8"?>'))
+            self.assertIn("<urlset", sitemap_text)
+            self.assertIn(f"<loc>{base}/?lang=en</loc>", sitemap_text)
+            self.assertIn(f"<loc>{base}/?lang=zh</loc>", sitemap_text)
+            self.assertIn(f"{base}/?lang=en", sitemap_text)
+            self.assertIn(f"{base}/?lang=zh", sitemap_text)
+            self.assertIn('hreflang="zh-CN"', sitemap_text)
+
+            with urllib.request.urlopen(base + "/llms.txt") as r:
+                self.assertTrue(r.headers["Content-Type"].startswith("text/plain"))
+                llms = r.read().decode("utf-8")
+            self.assertIn("# codexcat", llms)
+            self.assertIn("model_catalog_url", llms)
+            self.assertIn(base, llms)
+            self.assertIn("https://github.com/borgle/codex-model-catalog", llms)
+            self.assertIn("## FAQ", llms)
+
+            req_head = urllib.request.Request(base + "/robots.txt", method="HEAD")
+            with urllib.request.urlopen(req_head) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.read(), b"")
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_render_does_not_reexpand_placeholders(self) -> None:
         cfg = load_config(include_env=False)

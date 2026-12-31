@@ -193,6 +193,89 @@ test("homepage provider selector drives online Codex setup and offline is supple
   assert.ok(html.includes("codexcat fetch"));
 });
 
+test("homepage SEO metadata, JSON-LD, FAQ and crawler endpoints", async () => {
+  const cfg = createConfig({ env: { DEFAULT_PROVIDER: "deepseek" } });
+  const cache = new ModelsCache(8);
+  const res = await handleRequest(
+    new Request("http://localhost:8787/", { headers: { "accept-language": "zh-CN" } }),
+    cfg,
+    cache,
+  );
+  const html = await res.text();
+  assert.ok(html.includes("<title>codexcat — Codex 模型目录转换服务"));
+  assert.ok(html.includes('content="codexcat（codex-model-catalog）'));
+  assert.ok(html.includes('<link rel="canonical" href="http://localhost:8787/?lang=zh">'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="en" href="http://localhost:8787/?lang=en">'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="zh-CN" href="http://localhost:8787/?lang=zh">'));
+  assert.ok(html.includes('<link rel="alternate" hreflang="x-default" href="http://localhost:8787/">'));
+  assert.ok(html.includes('<meta property="og:type" content="website">'));
+  assert.ok(html.includes('<meta property="og:locale" content="zh_CN">'));
+  assert.ok(html.includes('<meta property="og:locale:alternate" content="en_US">'));
+  assert.ok(html.includes('<meta name="twitter:card" content="summary">'));
+  assert.ok(html.includes('rel="icon"'));
+  assert.ok(html.includes('href="/llms.txt"'));
+  assert.ok(html.includes("常见问题"));
+  assert.ok(html.includes("codexcat 是什么？"));
+  const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  assert.ok(ldMatch);
+  const ld = JSON.parse(ldMatch[1]);
+  const app = ld["@graph"].find((item) => item["@type"] === "SoftwareApplication");
+  const faq = ld["@graph"].find((item) => item["@type"] === "FAQPage");
+  assert.equal(app.name, "codexcat");
+  assert.equal(faq.inLanguage, "zh-CN");
+  assert.ok(faq.mainEntity.length >= 5);
+
+  const enHtml = await (
+    await handleRequest(new Request("http://localhost:8787/?lang=en"), cfg, cache)
+  ).text();
+  assert.ok(enHtml.includes("<title>codexcat — Codex model catalog proxy"));
+  assert.ok(enHtml.includes("What is codexcat?"));
+  const enLd = JSON.parse(enHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(enLd["@graph"].find((item) => item["@type"] === "FAQPage").inLanguage, "en");
+
+  const robots = await handleRequest(new Request("http://localhost:8787/robots.txt"), cfg, cache);
+  assert.ok(robots.headers.get("content-type").startsWith("text/plain"));
+  const robotsText = await robots.text();
+  assert.ok(robotsText.includes("Allow: /"));
+  assert.ok(robotsText.includes("Disallow: /*/v1/models"));
+  assert.ok(robotsText.includes("Sitemap: http://localhost:8787/sitemap.xml"));
+
+  const sitemap = await handleRequest(new Request("http://localhost:8787/sitemap.xml"), cfg, cache);
+  assert.ok(sitemap.headers.get("content-type").startsWith("application/xml"));
+  const sitemapText = await sitemap.text();
+  assert.ok(sitemapText.includes("http://localhost:8787/?lang=zh"));
+  assert.ok(sitemapText.includes('hreflang="zh-CN"'));
+
+  const llms = await handleRequest(new Request("http://localhost:8787/llms.txt"), cfg, cache);
+  assert.ok(llms.headers.get("content-type").startsWith("text/plain"));
+  const llmsText = await llms.text();
+  assert.ok(llmsText.includes("# codexcat"));
+  assert.ok(llmsText.includes("model_catalog_url"));
+  assert.ok(llmsText.includes("https://github.com/borgle/codex-model-catalog"));
+  assert.ok(llmsText.includes("## FAQ"));
+
+  const robotsHead = await handleRequest(
+    new Request("http://localhost:8787/robots.txt", { method: "HEAD" }),
+    cfg,
+    cache,
+  );
+  assert.equal(robotsHead.status, 200);
+  assert.equal(await robotsHead.text(), "");
+
+  const vercelRobots = await vercelHandler(
+    new Request("https://example.vercel.app/api/proxy?__path=/robots.txt"),
+  );
+  assert.equal(vercelRobots.status, 200);
+  assert.ok(vercelRobots.headers.get("content-type").startsWith("text/plain"));
+
+  const escaped = renderHomepage(cfg, "http://x/</script><script>alert(1)</script>", "en");
+  assert.ok(!escaped.includes("<script>alert(1)"));
+  const escapedLd = JSON.parse(
+    escaped.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
+  );
+  assert.ok(escapedLd["@graph"].some((item) => item["@type"] === "SoftwareApplication"));
+});
+
 test("Node adapter HEAD / mirrors GET / headers with an empty body", async () => {
   const port = await new Promise((resolvePort, rejectPort) => {
     const probe = net.createServer();

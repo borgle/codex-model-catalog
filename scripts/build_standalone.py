@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle src/codex_model_catalog + spec/providers.json + spec/homepage.html into a single auditable Python file."""
+"""Bundle src/codex_model_catalog + spec data files into a single auditable Python file."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "codex_model_catalog"
 SPEC = ROOT / "spec" / "providers.json"
 HOMEPAGE = ROOT / "spec" / "homepage.html"
+HOME_DATA = ROOT / "spec" / "homepage-data.json"
 OUT = ROOT / "standalone" / "codexcat.py"
 
 MODULE_ORDER = ["config.py", "convert.py", "http_client.py", "homepage.py", "server.py", "cli.py"]
@@ -60,15 +61,18 @@ def extract_version() -> str:
 def build() -> None:
     providers_data = json.loads(SPEC.read_text(encoding="utf-8"))
     homepage_text = HOMEPAGE.read_text(encoding="utf-8")
+    homepage_data = json.loads(HOME_DATA.read_text(encoding="utf-8"))
     version = extract_version()
     providers_literal = json.dumps(providers_data, indent=2, ensure_ascii=False)
     providers_literal = providers_literal.replace(": true", ": True").replace(": false", ": False").replace(": null", ": None")
+    homepage_data_literal = json.dumps(homepage_data, indent=2, ensure_ascii=False)
+    homepage_data_literal = homepage_data_literal.replace(": true", ": True").replace(": false", ": False").replace(": null", ": None")
 
     parts = [
         "#!/usr/bin/env python3",
         '"""',
         "Standalone single-file build of codex-model-catalog (codexcat).",
-        "Generated from src/codex_model_catalog + spec/providers.json + spec/homepage.html by scripts/build_standalone.py.",
+        "Generated from src/codex_model_catalog + spec data files by scripts/build_standalone.py.",
         "Zero third-party dependencies. Runs on Python 3.10+ (TOML configs require 3.11+).",
         '"""',
         "",
@@ -79,6 +83,8 @@ def build() -> None:
         f"BUILTIN_CONFIG = {providers_literal}",
         "",
         f"EMBEDDED_HOMEPAGE_TEMPLATE = {homepage_text!r}",
+        "",
+        f"EMBEDDED_HOMEPAGE_DATA = {homepage_data_literal}",
         "",
     ]
 
@@ -95,6 +101,12 @@ def build() -> None:
             code = re.sub(
                 r"def _load_template\(\) -> str:.*?(?=\n\ndef )",
                 "def _load_template() -> str:\n    return EMBEDDED_HOMEPAGE_TEMPLATE",
+                code,
+                flags=re.DOTALL,
+            )
+            code = re.sub(
+                r"def _load_site_data\(\) -> dict:.*?(?=\n\ndef )",
+                "def _load_site_data() -> dict:\n    return EMBEDDED_HOMEPAGE_DATA",
                 code,
                 flags=re.DOTALL,
             )

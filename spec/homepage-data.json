@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "zh": {
+      "title": "codexcat — Codex 模型目录转换服务 | OpenAI 兼容 /models",
+      "description": "codexcat（codex-model-catalog）把 OpenAI 兼容的 /models 响应转换成 Codex 模型目录。三步配置 model_catalog_url，零运行时依赖、可自部署，不存储或记录 API Key。"
+    },
+    "en": {
+      "title": "codexcat — Codex model catalog proxy for OpenAI-compatible /models",
+      "description": "codexcat (codex-model-catalog) converts OpenAI-compatible /models responses into Codex model catalogs. Configure model_catalog_url in three steps — self-hosted, zero dependencies, no API key storage."
+    }
+  },
+  "faq": {
+    "zh": [
+      {
+        "q": "codexcat 是什么？",
+        "a": "一个零运行时依赖、可自行部署的服务，把 OpenAI 兼容的 `/models` 响应转换成 Codex 模型目录 JSON。"
+      },
+      {
+        "q": "Codex 如何加载模型目录？",
+        "a": "在 `~/.codex/config.toml` 的 `[model_providers.<id>]` 中设置 `model_catalog_url` 指向本服务的 `/{provider}/v1/models`；Codex 启动时会带同一把 API Key 请求该 URL。"
+      },
+      {
+        "q": "codexcat 会代理对话请求吗？",
+        "a": "不会。它只提供 `/models` 目录转换与健康检查；对话请求的 `base_url` 仍指向真实上游 provider。"
+      },
+      {
+        "q": "会保存或记录我的 API Key 吗？",
+        "a": "不会。服务不持久化 API Key，也不在日志中打印 `Authorization`、`X-API-Key` 等认证请求头。"
+      },
+      {
+        "q": "怎么添加自定义 provider？",
+        "a": "用 `CONFIG_PATH` 指向 JSON/TOML 配置文件，或设置 `PROVIDER_<ID>_MODELS_URL` 环境变量；配置支持 `aliases`、`include` / `exclude`、`default_efforts` 等字段。"
+      },
+      {
+        "q": "model_catalog_url 和 model_catalog_json 有什么区别？",
+        "a": "`model_catalog_url` 让 Codex 从运行中的 HTTP 服务实时获取目录；`model_catalog_json` 指向本地静态文件，适合配合 `codexcat fetch` 离线生成。"
+      }
+    ],
+    "en": [
+      {
+        "q": "What is codexcat?",
+        "a": "A self-hosted, zero-runtime-dependency service that converts OpenAI-compatible `/models` responses into Codex model catalog JSON."
+      },
+      {
+        "q": "How does Codex load a model catalog?",
+        "a": "Set `model_catalog_url` in `[model_providers.<id>]` inside `~/.codex/config.toml` to this service's `/{provider}/v1/models`; Codex requests that URL with the provider's API key on startup."
+      },
+      {
+        "q": "Does codexcat proxy chat requests?",
+        "a": "No. It only converts `/models` catalogs and serves health checks; the provider's `base_url` for chat requests still points at the real upstream API."
+      },
+      {
+        "q": "Does it store or log my API key?",
+        "a": "No. API keys are never persisted, and auth headers such as `Authorization` and `X-API-Key` are never logged."
+      },
+      {
+        "q": "How do I add a custom provider?",
+        "a": "Point `CONFIG_PATH` at a JSON/TOML config file, or set `PROVIDER_<ID>_MODELS_URL`; fields include `aliases`, `include` / `exclude`, and `default_efforts`."
+      },
+      {
+        "q": "What is the difference between model_catalog_url and model_catalog_json?",
+        "a": "`model_catalog_url` lets Codex fetch the catalog live from the running HTTP service; `model_catalog_json` points at a local static file, useful with offline `codexcat fetch`."
+      }
+    ]
+  },
+  "llms_intro": "# codexcat (codex-model-catalog)\n\n> Self-hosted, zero-runtime-dependency proxy that converts OpenAI-compatible /models responses into Codex model catalogs.\n\n- Homepage (English): {{BASE_URL}}/?lang=en\n- Homepage (中文): {{BASE_URL}}/?lang=zh\n- Source: https://github.com/borgle/codex-model-catalog\n- PyPI: https://pypi.org/project/codex-model-catalog/\n- npm: https://www.npmjs.com/package/codex-model-catalog\n- Docker image: ghcr.io/borgle/codex-model-catalog:latest\n\n## How Codex uses it\n\nSet `model_catalog_url` in `~/.codex/config.toml` under `[model_providers.<id>]` to `{{BASE_URL}}/<provider>/v1/models`. Codex requests that URL with the provider API key; codexcat forwards the request to the upstream `/models` endpoint and returns a Codex model catalog. Chat requests still go directly to the provider `base_url`.\n\n## Endpoints\n\n- `GET /` — bilingual HTML usage manual and landing page\n- `GET /health`, `/livez`, `/readyz` — JSON health check\n- `GET /providers` — configured providers and upstream URLs\n- `GET /{provider}/v1/models` — converted Codex model catalog\n- `GET /robots.txt`, `/sitemap.xml`, `/llms.txt` — crawler and agent metadata\n\n## Built-in providers\n\ndeepseek, openrouter, openai, xai, groq, mistral, together, fireworks, siliconflow, minimax, moonshot (kimi), zhipu (glm), dashscope (qwen), opencode, opencode-go, borgle — plus custom providers via config.\n\n## Security\n\n- Zero runtime dependencies (Python stdlib / Web Standard APIs)\n- No API key storage and no auth header logging\n- Loopback by default (127.0.0.1:8787)\n- Allowlist routing against SSRF\n\n## Offline option\n\n`codexcat fetch --provider <provider> --api-key-env <ENV> -o ~/.codex/models.json`, then set `model_catalog_json` in `~/.codex/config.toml`.\n"
+}

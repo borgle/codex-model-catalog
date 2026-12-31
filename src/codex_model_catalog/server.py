@@ -11,7 +11,13 @@ from urllib.parse import parse_qs, urlparse
 
 from .config import AppConfig, ProviderConfig
 from .convert import to_codex_catalog
-from .homepage import render_homepage, select_lang
+from .homepage import (
+    build_llms_txt,
+    build_robots_txt,
+    build_sitemap_xml,
+    render_homepage,
+    select_lang,
+)
 from .http_client import (
     ModelsCache,
     auth_fingerprint,
@@ -154,20 +160,43 @@ def make_handler(config: AppConfig, cache: ModelsCache) -> type[BaseHTTPRequestH
                     payload["traceback"] = tb
                 self._json(500, payload)
 
+        def _base_url(self) -> str:
+            host = self.headers.get("Host") or f"{config.server.host}:{config.server.port}"
+            proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
+            if proto not in ("http", "https"):
+                proto = "http"
+            return f"{proto}://{host}"
+
         def _do_get(self) -> None:
             parsed = urlparse(self.path)
             path = parsed.path
 
+            if path in ("/robots.txt", "/sitemap.xml", "/llms.txt"):
+                base_url = self._base_url()
+                if path == "/robots.txt":
+                    payload = build_robots_txt(base_url)
+                    content_type = "text/plain; charset=utf-8"
+                elif path == "/sitemap.xml":
+                    payload = build_sitemap_xml(base_url)
+                    content_type = "application/xml; charset=utf-8"
+                else:
+                    payload = build_llms_txt(base_url)
+                    content_type = "text/plain; charset=utf-8"
+                self._send_bytes(
+                    200,
+                    payload.encode("utf-8"),
+                    content_type=content_type,
+                    extra_headers={"X-Content-Type-Options": "nosniff"},
+                    cors=False,
+                )
+                return
+
             if path == "/":
-                host = self.headers.get("Host") or f"{config.server.host}:{config.server.port}"
-                proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
-                if proto not in ("http", "https"):
-                    proto = "http"
                 lang = select_lang(
                     parse_qs(parsed.query).get("lang", [None])[0],
                     self.headers.get("Accept-Language"),
                 )
-                body = render_homepage(config, f"{proto}://{host}", lang).encode("utf-8")
+                body = render_homepage(config, self._base_url(), lang).encode("utf-8")
                 self._send_bytes(
                     200,
                     body,

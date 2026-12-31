@@ -127,6 +127,7 @@ codexcat fetch --provider deepseek --api-key-env DEEPSEEK_API_KEY -o ~/.codex/mo
 
 - `GET /`：使用手册首页（HTML，`?lang=zh|en` 切换中英文，服务端渲染当前 provider 列表、默认 provider 与访问地址）
 - `GET /health`（以及 `/livez`、`/readyz`）：健康检查 JSON（支持 `HEAD`）
+- `GET /robots.txt`、`GET /sitemap.xml`、`GET /llms.txt`：爬虫规则、站点地图与面向 LLM 的简介
 - `GET /providers`（或 `/v1/providers`）：查看已配置 provider 及别名对应的上游 URL
 - `GET /{provider}/v1/models`（或 `/{provider}/models`）：拉取并转换为 Codex catalog
 - `GET /v1/models`：当设置 `--default-provider` / `DEFAULT_PROVIDER` 时启用

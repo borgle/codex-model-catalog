@@ -1,4 +1,4 @@
-import { renderHomepage, selectLang } from "./homepage.js";
+import { buildLlmsTxt, buildRobotsTxt, buildSitemapXml, renderHomepage, selectLang } from "./homepage.js";
 import { BUILTIN_SPEC } from "./providers.data.js";
 
 export const EFFORT_DESC: Readonly<Record<string, string>> = {
@@ -671,6 +671,20 @@ export async function handleRequest(
           "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
       });
       return new Response(isHead ? null : body, { status: 200, headers });
+    }
+    if (path === "/robots.txt" || path === "/sitemap.xml" || path === "/llms.txt") {
+      const body =
+        path === "/robots.txt"
+          ? buildRobotsTxt(url.origin)
+          : path === "/sitemap.xml"
+            ? buildSitemapXml(url.origin)
+            : buildLlmsTxt(url.origin);
+      const contentType =
+        path === "/sitemap.xml" ? "application/xml; charset=utf-8" : "text/plain; charset=utf-8";
+      return new Response(isHead ? null : body, {
+        status: 200,
+        headers: { "Content-Type": contentType, "X-Content-Type-Options": "nosniff" },
+      });
     }
     if (["/health", "/livez", "/readyz"].includes(path)) {
       return jsonResponse(
