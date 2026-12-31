@@ -6,13 +6,17 @@ __pycache__/
 .venv/
 dist/
 build/
+standalone/
+packages/python/dist/
+packages/python/build/
+packages/python/LICENSE
+packages/python/src/codex_model_catalog/data/
 
 # TypeScript / Node
-typescript/node_modules/
-typescript/dist/
-typescript/src/providers.data.ts
-typescript/src/homepage.data.ts
-typescript/LICENSE
+packages/typescript/node_modules/
+packages/typescript/dist/
+packages/typescript/src/generated/
+packages/typescript/LICENSE
 npm-debug.log*
 
 # OS / Editor

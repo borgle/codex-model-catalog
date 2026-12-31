@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: typescript
+        working-directory: packages/typescript
     steps:
       - uses: actions/checkout@v5
 

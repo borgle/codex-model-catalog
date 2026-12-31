@@ -8,7 +8,10 @@ dist
 build
 *.egg-info
 node_modules
-typescript/dist
-typescript/src/providers.data.ts
+packages/typescript
+packages/python/dist
+packages/python/build
+packages/python/LICENSE
+packages/python/src/codex_model_catalog/data
 .env
 *.local

@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "codex-model-catalog"
+version = "0.1.3"
+description = "Self-hosted, zero-dependency local service converting OpenAI-compatible /models responses into Codex model catalogs."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "codex-model-catalog contributors" },
+]
+keywords = ["codex", "openai", "models", "catalog", "proxy", "self-hosted"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: Proxy Servers",
+  "Topic :: Software Development :: Libraries",
+]
+dependencies = []
+
+[project.optional-dependencies]
+brotli = ["brotli>=1.1"]
+dev = [
+  "pytest>=8.0",
+  "jsonschema>=4.20",
+]
+
+[project.scripts]
+codexcat = "codex_model_catalog.cli:main"
+codex-model-catalog = "codex_model_catalog.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/borgle/codex-model-catalog"
+Repository = "https://github.com/borgle/codex-model-catalog"
+Issues = "https://github.com/borgle/codex-model-catalog/issues"
+
+[tool.hatch.build]
+artifacts = [
+  "src/codex_model_catalog/data/*.json",
+  "src/codex_model_catalog/data/*.html",
+  "LICENSE",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/codex_model_catalog",
+  "tests",
+  "README.md",
+  "LICENSE",
+  "pyproject.toml",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/codex_model_catalog"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

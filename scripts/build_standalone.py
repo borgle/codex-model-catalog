@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle src/codex_model_catalog + spec data files into a single auditable Python file."""
+"""Bundle packages/python/src/codex_model_catalog + spec/web assets into a single auditable Python file."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src" / "codex_model_catalog"
+SRC = ROOT / "packages" / "python" / "src" / "codex_model_catalog"
 SPEC = ROOT / "spec" / "providers.json"
-HOMEPAGE = ROOT / "spec" / "homepage.html"
-HOME_DATA = ROOT / "spec" / "homepage-data.json"
+HOMEPAGE = ROOT / "web" / "homepage.html"
+HOME_DATA = ROOT / "web" / "homepage-data.json"
 OUT = ROOT / "standalone" / "codexcat.py"
 
 MODULE_ORDER = ["config.py", "convert.py", "http_client.py", "homepage.py", "server.py", "cli.py"]
@@ -58,7 +58,7 @@ def extract_version() -> str:
     return match.group(1) if match else "0.0.0"
 
 
-def build() -> None:
+def build(out: Path = OUT) -> None:
     providers_data = json.loads(SPEC.read_text(encoding="utf-8"))
     homepage_text = HOMEPAGE.read_text(encoding="utf-8")
     homepage_data = json.loads(HOME_DATA.read_text(encoding="utf-8"))
@@ -72,7 +72,7 @@ def build() -> None:
         "#!/usr/bin/env python3",
         '"""',
         "Standalone single-file build of codex-model-catalog (codexcat).",
-        "Generated from src/codex_model_catalog + spec data files by scripts/build_standalone.py.",
+        "Generated from packages/python/src/codex_model_catalog + spec/web assets by scripts/build_standalone.py.",
         "Zero third-party dependencies. Runs on Python 3.10+ (TOML configs require 3.11+).",
         '"""',
         "",
@@ -118,9 +118,9 @@ def build() -> None:
     parts.append("    raise SystemExit(main())")
     parts.append("")
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join(parts), encoding="utf-8", newline="\n")
-    print(f"Wrote {OUT} ({OUT.stat().st_size} bytes)")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(parts), encoding="utf-8", newline="\n")
+    print(f"Wrote {out} ({out.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

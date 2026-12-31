@@ -1,0 +1,31 @@
+{
+  "$schema": "../../spec/providers.schema.json",
+  "version": 1,
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "default_provider": null,
+    "cache_ttl": 300,
+    "cache_max_entries": 256,
+    "cors_origin": null,
+    "debug": false
+  },
+  "providers": {
+    "my-relay": {
+      "base_url": "https://relay.example.com/v1",
+      "aliases": ["relay"],
+      "timeout": 30,
+      "exclude": ["embedding", "tts", "whisper"],
+      "default_efforts": ["low", "medium", "high"],
+      "preferred_default_effort": "medium",
+      "model_overrides": {
+        "custom-reasoner": {
+          "display_name": "Custom Reasoner",
+          "context_window": 128000,
+          "max_context_window": 128000,
+          "supports_reasoning_summaries": true
+        }
+      }
+    }
+  }
+}

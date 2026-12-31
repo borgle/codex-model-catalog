@@ -55,14 +55,16 @@ docker compose up -d
 ### 3. Single-file Python script (line-by-line auditable, download and run)
 
 ```bash
-# Download standalone/codexcat.py, review it, then run
-python3 standalone/codexcat.py serve --port 8787
+# Download codexcat.py (and SHA256SUMS.txt) from GitHub Releases, review it, then run
+curl -fsSLO https://github.com/borgle/codex-model-catalog/releases/latest/download/codexcat.py
+python3 codexcat.py serve --port 8787
 ```
 
-You can also rebuild the single-file edition from source:
+You can also build the single-file edition locally from source (output is gitignored at `standalone/codexcat.py`):
 
 ```bash
 python3 scripts/build_standalone.py
+python3 standalone/codexcat.py serve --port 8787
 ```
 
 ### 4. TypeScript / Node.js (`npx` / `bunx`)
@@ -72,39 +74,39 @@ npx codex-model-catalog --port 8787
 # After a global install you can use the short `codexcat` command
 npm install -g codex-model-catalog && codexcat --port 8787
 # Or build locally
-cd typescript && npm install && npm run build && npm start
+cd packages/typescript && npm install && npm run build && npm start
 ```
 
 ### 5. Cloudflare Workers (deploy under your own free account)
 
-[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/borgle/codex-model-catalog/tree/main/typescript)
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/borgle/codex-model-catalog/tree/main/packages/typescript)
 
 Or deploy manually from the command line:
 
 ```bash
-cd typescript
+cd packages/typescript
 npm install
 npm run deploy:worker   # wrangler automatically runs [build] -> npm run build
 ```
 
 Alternatively, configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in the GitHub repository so [`.github/workflows/deploy-worker.yml`](.github/workflows/deploy-worker.yml) deploys automatically on manual dispatch or when a `v*.*.*` tag is pushed (it skips cleanly when the secrets are not configured).
 
-Configure variables such as `DEFAULT_PROVIDER`, `MODELS_CACHE_TTL`, `CORS_ORIGIN`, and `PROVIDER_*_MODELS_URL` in [typescript/wrangler.toml](typescript/wrangler.toml). After deployment, open the root URL of your Worker for the same usage manual homepage.
+Configure variables such as `DEFAULT_PROVIDER`, `MODELS_CACHE_TTL`, `CORS_ORIGIN`, and `PROVIDER_*_MODELS_URL` in [packages/typescript/wrangler.toml](packages/typescript/wrangler.toml). After deployment, open the root URL of your Worker for the same usage manual homepage.
 
 ### 6. Vercel Edge (deploy under your own account)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/borgle/codex-model-catalog&root-directory=typescript)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/borgle/codex-model-catalog&root-directory=packages/typescript)
 
 Or deploy manually from the command line:
 
 ```bash
-cd typescript
+cd packages/typescript
 npx vercel --prod
 ```
 
 Alternatively, configure `VERCEL_TOKEN`, `VERCEL_ORG_ID`, and `VERCEL_PROJECT_ID` secrets in the GitHub repository so [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml) deploys automatically on manual dispatch or when a `v*.*.*` tag is pushed (it skips cleanly when the secrets are not configured).
 
-Architecture note: [typescript/vercel.json](typescript/vercel.json) rewrites all paths to the Edge Function [typescript/api/proxy.ts](typescript/api/proxy.ts) (which reuses [typescript/src/core.ts](typescript/src/core.ts)) and supports the same `DEFAULT_PROVIDER`, `MODELS_CACHE_TTL`, `CORS_ORIGIN`, and `PROVIDER_*_MODELS_URL` environment variables.
+Architecture note: [packages/typescript/vercel.json](packages/typescript/vercel.json) rewrites all paths to the Edge Function [packages/typescript/api/proxy.ts](packages/typescript/api/proxy.ts) (which reuses [packages/typescript/src/core.ts](packages/typescript/src/core.ts)) and supports the same `DEFAULT_PROVIDER`, `MODELS_CACHE_TTL`, `CORS_ORIGIN`, and `PROVIDER_*_MODELS_URL` environment variables.
 
 ### 7. Static offline generation (no background service)
 
@@ -117,7 +119,7 @@ codexcat fetch --provider deepseek --api-key-env DEEPSEEK_API_KEY -o ~/.codex/mo
 
 ### 8. Background daemon
 
-See [examples/codexcat.service](examples/codexcat.service) (Linux `systemd` user service) and [examples/io.github.borgle.codexcat.plist](examples/io.github.borgle.codexcat.plist) (macOS `launchd`).
+See [deploy/service/codexcat.service](deploy/service/codexcat.service) (Linux `systemd` user service) and [deploy/service/io.github.borgle.codexcat.plist](deploy/service/io.github.borgle.codexcat.plist) (macOS `launchd`).
 
 ---
 
@@ -162,7 +164,7 @@ Common environment variables:
 | `DEBUG` | `false` | Include tracebacks in 500 responses when `1`/`true` |
 | `PROVIDER_<ID>_MODELS_URL` | none | Add or override a provider's upstream URL (e.g. `PROVIDER_MY_RELAY_MODELS_URL` → `my-relay`) |
 
-See [examples/config.example.json](examples/config.example.json) and [examples/config.example.toml](examples/config.example.toml) for sample custom configs.
+See [deploy/config/config.example.json](deploy/config/config.example.json) and [deploy/config/config.example.toml](deploy/config/config.example.toml) for sample custom configs.
 
 Generate a sample config or a Codex snippet:
 
@@ -180,21 +182,42 @@ codexcat check --config config.json
 codex-model-catalog/
 ├── README.md                    # English default repo page
 ├── README.zh-CN.md              # Chinese documentation
-├── README.pypi.md               # PyPI project page readme
-├── spec/
+├── LICENSE
+├── Dockerfile                   # Multi-stage Python image build (context: .)
+├── docker-compose.yml           # Ready-to-run hardened Compose file
+├── spec/                        # Pure cross-language contract layer
 │   ├── providers.json           # Single source of truth shared across languages
 │   ├── providers.schema.json    # JSON Schema validation
-│   ├── homepage.html            # Shared bilingual homepage template
 │   └── fixtures/                # Shared Python / TS conformance fixtures
-├── src/codex_model_catalog/     # Python package (zero dependencies, includes homepage.py)
-├── standalone/                  # Single-file codexcat.py generated by scripts/build_standalone.py
-├── tests/                       # Python unit tests and fixture conformance
-├── typescript/                  # Shared Web Standard core + Node + Cloudflare Workers + Vercel Edge
-├── examples/                    # Config templates, systemd, launchd
-├── .github/workflows/           # CI + auto release to PyPI / npm / GHCR / Worker / Vercel / Release
-├── Dockerfile
-├── docker-compose.yml
-└── pyproject.toml
+├── web/                         # Shared landing-page & SEO assets
+│   ├── homepage.html            # Bilingual homepage template
+│   └── homepage-data.json       # Localized metadata, FAQ & llms.txt intro
+├── packages/
+│   ├── python/                  # PyPI package (zero dependencies)
+│   │   ├── pyproject.toml
+│   │   ├── README.md
+│   │   ├── scripts/sync_spec.py # Syncs spec/, web/, and LICENSE for packaging
+│   │   ├── src/codex_model_catalog/
+│   │   └── tests/
+│   └── typescript/              # npm package + Node / Workers / Vercel Edge
+│       ├── package.json
+│       ├── wrangler.toml
+│       ├── vercel.json
+│       ├── api/proxy.ts         # Vercel Edge entrypoint
+│       ├── scripts/sync-spec.mjs
+│       ├── src/
+│       │   ├── core/            # config, convert, http, router
+│       │   ├── adapters/        # node, worker, vercel
+│       │   ├── generated/       # Synced data modules (gitignored)
+│       │   ├── core.ts          # Public barrel export
+│       │   └── homepage.ts
+│       └── tests/
+├── deploy/                      # Deployment & daemon templates
+│   ├── config/                  # config.example.json, config.example.toml
+│   └── service/                 # systemd unit & macOS launchd plist
+├── scripts/
+│   └── build_standalone.py
+└── .github/workflows/           # CI + auto release to PyPI / npm / GHCR / Worker / Vercel / Release
 ```
 
 ---
@@ -203,7 +226,7 @@ codex-model-catalog/
 
 The repository includes these workflows:
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): on every push/PR, runs Python 3.10–3.13 tests, JSON Schema validation, single-file build drift checks, Node 22/24 TypeScript builds and shared fixture tests, and a Docker build check.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml): on every push/PR, runs Python 3.10–3.13 tests, JSON Schema validation, single-file build checks, Node 22/24 TypeScript builds and shared fixture tests, and a Docker build check.
 - [`.github/workflows/release.yml`](.github/workflows/release.yml): on a `vX.Y.Z` tag, validates version consistency, then publishes in parallel:
   1. **PyPI** (OIDC Trusted Publishing, no long-lived token)
   2. **npm** (OIDC Trusted Publishing + `--provenance`, with a commented `NPM_TOKEN` fallback)
@@ -217,7 +240,7 @@ One-time external setup before enabling releases:
 1. **PyPI:** add a Trusted Publisher in the PyPI project settings (Publishing), bound to `borgle/codex-model-catalog`, workflow filename `release.yml`, environment name `pypi`.
 2. **npm:** configure a Trusted Publisher in the npm package settings (bound to `borgle/codex-model-catalog`, `release.yml`, environment name `npm`), or configure an `NPM_TOKEN` secret as noted in the workflow comments.
 3. **GitHub:** create `pypi` and `npm` environments under repository Settings → Environments; GHCR needs no extra setup.
-4. When releasing, update the version in `pyproject.toml`, `src/codex_model_catalog/__init__.py`, and `typescript/package.json`, then:
+4. When releasing, update the version in `packages/python/pyproject.toml`, `packages/python/src/codex_model_catalog/__init__.py`, and `packages/typescript/package.json`, then:
 
 ```bash
 git tag v0.1.0
@@ -230,13 +253,16 @@ git push origin v0.1.0
 
 ```bash
 # Python tests
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s packages/python/tests -v
+
+# Sync packaging assets (optional for local dev; required before building sdist/wheel)
+python3 packages/python/scripts/sync_spec.py
 
 # Rebuild the single-file edition
 python3 scripts/build_standalone.py
 
 # TypeScript build and tests
-cd typescript && npm install && npm test
+cd packages/typescript && npm install && npm test
 ```
 
 ## License

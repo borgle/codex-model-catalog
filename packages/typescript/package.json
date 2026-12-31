@@ -1,0 +1,69 @@
+{
+  "name": "codex-model-catalog",
+  "version": "0.1.3",
+  "description": "Self-hosted, zero-dependency Codex model-catalog proxy for Node.js, Bun, Cloudflare Workers, and Vercel Edge.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/core.js",
+  "types": "./dist/core.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./worker": {
+      "types": "./dist/adapters/worker.d.ts",
+      "import": "./dist/adapters/worker.js"
+    },
+    "./vercel": {
+      "types": "./dist/adapters/vercel.d.ts",
+      "import": "./dist/adapters/vercel.js"
+    }
+  },
+  "bin": {
+    "codexcat": "./dist/adapters/node.js",
+    "codex-model-catalog": "./dist/adapters/node.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "codex",
+    "openai",
+    "models",
+    "proxy",
+    "catalog",
+    "bun",
+    "cloudflare-workers",
+    "vercel-edge",
+    "self-hosted"
+  ],
+  "homepage": "https://github.com/borgle/codex-model-catalog",
+  "bugs": {
+    "url": "https://github.com/borgle/codex-model-catalog/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/borgle/codex-model-catalog.git",
+    "directory": "packages/typescript"
+  },
+  "scripts": {
+    "sync-spec": "node scripts/sync-spec.mjs",
+    "build": "node scripts/sync-spec.mjs && tsc -p tsconfig.json",
+    "typecheck": "node scripts/sync-spec.mjs && tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "start": "node dist/adapters/node.js",
+    "dev:worker": "npx wrangler dev",
+    "deploy:worker": "npx wrangler deploy",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

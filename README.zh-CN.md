@@ -55,14 +55,16 @@ docker compose up -d
 ### 3. 单文件 Python 脚本（逐行审计，下载即跑）
 
 ```bash
-# 直接下载 standalone/codexcat.py 审阅后运行
-python3 standalone/codexcat.py serve --port 8787
+# 从 GitHub Releases 下载 codexcat.py（附带 SHA256SUMS.txt），审阅后运行
+curl -fsSLO https://github.com/borgle/codex-model-catalog/releases/latest/download/codexcat.py
+python3 codexcat.py serve --port 8787
 ```
 
-也可以从源码自行重新生成单文件版：
+也可以从源码本地构建单文件版（产物输出到 `standalone/codexcat.py`，已在 `.gitignore` 中忽略）：
 
 ```bash
 python3 scripts/build_standalone.py
+python3 standalone/codexcat.py serve --port 8787
 ```
 
 ### 4. TypeScript / Node.js (`npx` / `bunx`)
@@ -72,39 +74,39 @@ npx codex-model-catalog --port 8787
 # 全局安装后可直接使用 codexcat
 npm install -g codex-model-catalog && codexcat --port 8787
 # 或本地构建
-cd typescript && npm install && npm run build && npm start
+cd packages/typescript && npm install && npm run build && npm start
 ```
 
 ### 5. Cloudflare Workers（部署在你自己的免费账号下）
 
-[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/borgle/codex-model-catalog/tree/main/typescript)
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/borgle/codex-model-catalog/tree/main/packages/typescript)
 
 也可以命令行手动部署：
 
 ```bash
-cd typescript
+cd packages/typescript
 npm install
 npm run deploy:worker   # wrangler 会自动触发 [build] 运行 npm run build
 ```
 
 或在 GitHub 仓库配置 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` Secrets，由 [`.github/workflows/deploy-worker.yml`](.github/workflows/deploy-worker.yml) 在手动触发或推送 `v*.*.*` tag 时自动部署（未配置 Secret 时会自动跳过，不会报错）。
 
-可通过 [typescript/wrangler.toml](typescript/wrangler.toml) 配置 `DEFAULT_PROVIDER`、`MODELS_CACHE_TTL`、`CORS_ORIGIN`、`PROVIDER_*_MODELS_URL` 等环境变量。部署完成后访问 Worker 根地址即可看到同样的使用手册首页。
+可通过 [packages/typescript/wrangler.toml](packages/typescript/wrangler.toml) 配置 `DEFAULT_PROVIDER`、`MODELS_CACHE_TTL`、`CORS_ORIGIN`、`PROVIDER_*_MODELS_URL` 等环境变量。部署完成后访问 Worker 根地址即可看到同样的使用手册首页。
 
 ### 6. Vercel Edge（部署在你自己的账号下）
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/borgle/codex-model-catalog&root-directory=typescript)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/borgle/codex-model-catalog&root-directory=packages/typescript)
 
 也可以命令行手动部署：
 
 ```bash
-cd typescript
+cd packages/typescript
 npx vercel --prod
 ```
 
 或在 GitHub 仓库配置 `VERCEL_TOKEN`、`VERCEL_ORG_ID`、`VERCEL_PROJECT_ID` Secrets，由 [`.github/workflows/deploy-vercel.yml`](.github/workflows/deploy-vercel.yml) 在手动触发或推送 `v*.*.*` tag 时自动部署（未配置 Secret 时会自动跳过）。
 
-架构说明：[typescript/vercel.json](typescript/vercel.json) 通过 rewrite 将所有路径转发给 Edge Function [typescript/api/proxy.ts](typescript/api/proxy.ts)（复用 [typescript/src/core.ts](typescript/src/core.ts)），同样支持 `DEFAULT_PROVIDER`、`MODELS_CACHE_TTL`、`CORS_ORIGIN`、`PROVIDER_*_MODELS_URL` 等环境变量。
+架构说明：[packages/typescript/vercel.json](packages/typescript/vercel.json) 通过 rewrite 将所有路径转发给 Edge Function [packages/typescript/api/proxy.ts](packages/typescript/api/proxy.ts)（复用 [packages/typescript/src/core.ts](packages/typescript/src/core.ts)），同样支持 `DEFAULT_PROVIDER`、`MODELS_CACHE_TTL`、`CORS_ORIGIN`、`PROVIDER_*_MODELS_URL` 等环境变量。
 
 ### 7. 静态离线生成（不常驻后台服务）
 
@@ -117,7 +119,7 @@ codexcat fetch --provider deepseek --api-key-env DEEPSEEK_API_KEY -o ~/.codex/mo
 
 ### 8. 系统后台守护
 
-参考 [examples/codexcat.service](examples/codexcat.service)（Linux `systemd` user service）与 [examples/io.github.borgle.codexcat.plist](examples/io.github.borgle.codexcat.plist)（macOS `launchd`）。
+参考 [deploy/service/codexcat.service](deploy/service/codexcat.service)（Linux `systemd` user service）与 [deploy/service/io.github.borgle.codexcat.plist](deploy/service/io.github.borgle.codexcat.plist)（macOS `launchd`）。
 
 ---
 
@@ -162,7 +164,7 @@ codexcat providers
 | `DEBUG` | `false` | `1`/`true` 时在 500 响应中附带 traceback |
 | `PROVIDER_<ID>_MODELS_URL` | 无 | 新增或覆盖 provider 上游 URL（如 `PROVIDER_MY_RELAY_MODELS_URL` → `my-relay`） |
 
-自定义配置示例见 [examples/config.example.json](examples/config.example.json) 和 [examples/config.example.toml](examples/config.example.toml)。
+自定义配置示例见 [deploy/config/config.example.json](deploy/config/config.example.json) 和 [deploy/config/config.example.toml](deploy/config/config.example.toml)。
 
 生成示例配置或 Codex 提示片段：
 
@@ -180,21 +182,42 @@ codexcat check --config config.json
 codex-model-catalog/
 ├── README.md                    # 英文默认仓库页
 ├── README.zh-CN.md              # 中文说明
-├── README.pypi.md               # PyPI 项目页说明
-├── spec/
+├── LICENSE
+├── Dockerfile                   # 多阶段 Python 镜像构建（context: .）
+├── docker-compose.yml           # 开箱即用的安全加固 Compose 配置
+├── spec/                        # 纯跨语言契约层
 │   ├── providers.json           # 跨语言单一事实来源
 │   ├── providers.schema.json    # JSON Schema 校验
-│   ├── homepage.html            # 双语首页模板（跨语言共享）
 │   └── fixtures/                # Python / TS 共用一致性测试样例
-├── src/codex_model_catalog/     # Python 包（零依赖，含 homepage.py）
-├── standalone/                  # 由 scripts/build_standalone.py 生成的单文件版 codexcat.py
-├── tests/                       # Python 单元测试与 fixture 校验
-├── typescript/                  # 共享 Web Standard core + Node + Cloudflare Workers + Vercel Edge
-├── examples/                    # 配置模板、systemd、launchd
-├── .github/workflows/           # CI 测试 + 自动发 PyPI / npm / GHCR / Worker / Vercel / Release
-├── Dockerfile
-├── docker-compose.yml
-└── pyproject.toml
+├── web/                         # 共享页面与 SEO 资产
+│   ├── homepage.html            # 双语首页模板
+│   └── homepage-data.json       # 多语言元信息、FAQ 与 llms.txt 简介
+├── packages/
+│   ├── python/                  # PyPI 包（零依赖）
+│   │   ├── pyproject.toml
+│   │   ├── README.md
+│   │   ├── scripts/sync_spec.py # 打包前同步 spec/、web/ 与 LICENSE
+│   │   ├── src/codex_model_catalog/
+│   │   └── tests/
+│   └── typescript/              # npm 包 + Node / Workers / Vercel Edge
+│       ├── package.json
+│       ├── wrangler.toml
+│       ├── vercel.json
+│       ├── api/proxy.ts         # Vercel Edge 入口
+│       ├── scripts/sync-spec.mjs
+│       ├── src/
+│       │   ├── core/            # config、convert、http、router
+│       │   ├── adapters/        # node、worker、vercel
+│       │   ├── generated/       # 同步生成文件（gitignored）
+│       │   ├── core.ts          # 统一导出入口
+│       │   └── homepage.ts
+│       └── tests/
+├── deploy/                      # 部署与后台守护模板
+│   ├── config/                  # config.example.json、config.example.toml
+│   └── service/                 # systemd unit 与 macOS launchd plist
+├── scripts/
+│   └── build_standalone.py
+└── .github/workflows/           # CI 测试 + 自动发 PyPI / npm / GHCR / Worker / Vercel / Release
 ```
 
 ---
@@ -203,7 +226,7 @@ codex-model-catalog/
 
 仓库已包含以下 workflows：
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：每次 push/PR 自动跑 Python 3.10–3.13 测试、JSON Schema 校验、单文件构建防漂移检查、Node 22/24 TypeScript 构建与共享 fixture 测试、Docker 构建检查。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：每次 push/PR 自动跑 Python 3.10–3.13 测试、JSON Schema 校验、单文件构建验证、Node 22/24 TypeScript 构建与共享 fixture 测试、Docker 构建检查。
 - [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `vX.Y.Z` tag 时自动校验版本号一致性，然后并行发布：
   1. **PyPI**（OIDC Trusted Publishing，免长期 Token）
   2. **npm**（OIDC Trusted Publishing + `--provenance`，也预留了 `NPM_TOKEN` 注释方案）
@@ -217,7 +240,7 @@ codex-model-catalog/
 1. **PyPI**：在 PyPI 项目设置（Publishing）中添加 Trusted Publisher，绑定 `borgle/codex-model-catalog`、workflow 文件名 `release.yml`、environment 名 `pypi`。
 2. **npm**：在 npm 包设置中配置 Trusted Publisher（绑定 `borgle/codex-model-catalog`、`release.yml`、environment 名 `npm`），或按 workflow 注释配置 `NPM_TOKEN` secret。
 3. **GitHub**：在仓库 Settings → Environments 中创建 `pypi` 和 `npm` 环境；GHCR 无需额外配置。
-4. 发版时同步修改 `pyproject.toml`、`src/codex_model_catalog/__init__.py`、`typescript/package.json` 的版本号，然后：
+4. 发版时同步修改 `packages/python/pyproject.toml`、`packages/python/src/codex_model_catalog/__init__.py`、`packages/typescript/package.json` 的版本号，然后：
 
 ```bash
 git tag v0.1.0
@@ -230,13 +253,16 @@ git push origin v0.1.0
 
 ```bash
 # Python 测试
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s packages/python/tests -v
+
+# 同步打包资产（本地开发可选；构建 sdist/wheel 前执行）
+python3 packages/python/scripts/sync_spec.py
 
 # 重新生成单文件版
 python3 scripts/build_standalone.py
 
 # TypeScript 构建与测试
-cd typescript && npm install && npm test
+cd packages/typescript && npm install && npm test
 ```
 
 ## License

@@ -1,12 +1,14 @@
 FROM python:3.12-alpine AS builder
 
 WORKDIR /build
-COPY pyproject.toml README.md README.pypi.md LICENSE ./
+COPY LICENSE ./
 COPY spec/ ./spec/
-COPY src/ ./src/
+COPY web/ ./web/
+COPY packages/python/ ./packages/python/
 
 RUN pip install --no-cache-dir --upgrade pip build \
-    && python -m build --wheel --outdir /dist
+    && python packages/python/scripts/sync_spec.py \
+    && python -m build packages/python --wheel --outdir /dist
 
 FROM python:3.12-alpine
 
