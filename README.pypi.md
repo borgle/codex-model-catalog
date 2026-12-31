@@ -24,6 +24,8 @@ pip install "codex-model-catalog[brotli]"
 codexcat serve --host 127.0.0.1 --port 8787
 ```
 
+After starting the server, open `http://127.0.0.1:8787/` for the built-in usage manual homepage (server-rendered with your current configuration; switch languages with `?lang=zh|en`).
+
 ## CLI Commands
 
 ```bash
@@ -36,7 +38,8 @@ codexcat check --config config.json            # Validate configuration
 
 ## Endpoints
 
-- `GET /health` (`/`, `/livez`, `/readyz`): health check (`HEAD` supported)
+- `GET /`: usage manual / landing page (HTML, `?lang=zh|en`, server-rendered with current config)
+- `GET /health` (`/livez`, `/readyz`): JSON health check (`HEAD` supported)
 - `GET /providers` (`/v1/providers`): configured provider URLs and aliases
 - `GET /{provider}/v1/models` (`/{provider}/models`): converted Codex model catalog
 - `GET /v1/models`: enabled when `--default-provider` / `DEFAULT_PROVIDER` is set
@@ -61,7 +64,7 @@ Precedence: `CLI flags` > `environment variables` > `user config file (.json / .
 
 ## Other Deployment Options & Docs
 
-Docker (GHCR multi-arch), single-file auditable script (`standalone/codexcat.py`), Node.js / TypeScript, Cloudflare Workers, Vercel Edge, systemd/launchd templates, and full Chinese documentation are available on GitHub:
+Docker (GHCR multi-arch), single-file auditable script (`standalone/codexcat.py`), Node.js / TypeScript, Cloudflare Workers, Vercel Edge, systemd/launchd templates, and English/Chinese documentation are available on GitHub:
 
 - Repository: https://github.com/borgle/codex-model-catalog
 - Issues: https://github.com/borgle/codex-model-catalog/issues

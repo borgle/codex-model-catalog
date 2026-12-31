@@ -85,7 +85,9 @@ const server = http.createServer(async (req, res) => {
     res.statusCode = webRes.status;
     webRes.headers.forEach((value, key) => res.setHeader(key, value));
     const buf = Buffer.from(await webRes.arrayBuffer());
-    res.setHeader("Content-Length", String(buf.length));
+    if (!webRes.headers.has("content-length")) {
+      res.setHeader("Content-Length", String(buf.length));
+    }
     res.end(buf);
   } catch (err) {
     res.statusCode = 500;

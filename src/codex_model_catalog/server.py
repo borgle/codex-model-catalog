@@ -7,10 +7,11 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from .config import AppConfig, ProviderConfig
 from .convert import to_codex_catalog
+from .homepage import render_homepage, select_lang
 from .http_client import (
     ModelsCache,
     auth_fingerprint,
@@ -76,6 +77,7 @@ def make_handler(config: AppConfig, cache: ModelsCache) -> type[BaseHTTPRequestH
             *,
             content_type: str | None = None,
             extra_headers: dict[str, str] | None = None,
+            cors: bool = True,
         ) -> None:
             self.send_response(status)
             self._response_started = True
@@ -86,7 +88,8 @@ def make_handler(config: AppConfig, cache: ModelsCache) -> type[BaseHTTPRequestH
                     self.send_header(k, v)
             if content_type:
                 self.send_header("Content-Type", content_type)
-            self._write_cors_headers()
+            if cors:
+                self._write_cors_headers()
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             if not self._is_head:
@@ -152,9 +155,37 @@ def make_handler(config: AppConfig, cache: ModelsCache) -> type[BaseHTTPRequestH
                 self._json(500, payload)
 
         def _do_get(self) -> None:
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
 
-            if path in ("/", "/health", "/livez", "/readyz"):
+            if path == "/":
+                host = self.headers.get("Host") or f"{config.server.host}:{config.server.port}"
+                proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
+                if proto not in ("http", "https"):
+                    proto = "http"
+                lang = select_lang(
+                    parse_qs(parsed.query).get("lang", [None])[0],
+                    self.headers.get("Accept-Language"),
+                )
+                body = render_homepage(config, f"{proto}://{host}", lang).encode("utf-8")
+                self._send_bytes(
+                    200,
+                    body,
+                    content_type="text/html; charset=utf-8",
+                    extra_headers={
+                        "Vary": "Accept-Language",
+                        "X-Content-Type-Options": "nosniff",
+                        "Referrer-Policy": "no-referrer",
+                        "Content-Security-Policy": (
+                            "default-src 'none'; style-src 'unsafe-inline'; "
+                            "script-src 'unsafe-inline'; img-src data:"
+                        ),
+                    },
+                    cors=False,
+                )
+                return
+
+            if path in ("/health", "/livez", "/readyz"):
                 self._json(
                     200,
                     {

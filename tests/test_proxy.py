@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import gzip
+import http.client
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -32,6 +34,7 @@ from codex_model_catalog.http_client import (  # noqa: E402
     decode_content_encoding,
     filter_request_headers,
 )
+from codex_model_catalog.homepage import render_homepage, select_lang  # noqa: E402
 from codex_model_catalog.server import create_server, resolve_route  # noqa: E402
 
 
@@ -262,6 +265,189 @@ class ServerIntegrationTests(unittest.TestCase):
             proxy.server_close()
             upstream.shutdown()
             upstream.server_close()
+
+
+class HomepageTests(unittest.TestCase):
+    def _start(self, default_provider: str | None = None) -> tuple[ThreadingHTTPServer, int]:
+        env = {"LISTEN_HOST": "127.0.0.1", "LISTEN_PORT": "0"}
+        if default_provider:
+            env["DEFAULT_PROVIDER"] = default_provider
+        server = create_server(load_config(env=env))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server, server.server_address[1]
+
+    def test_select_lang_rules(self) -> None:
+        self.assertEqual(select_lang("ZH-cn", "en-US"), "zh")
+        self.assertEqual(select_lang(None, "zh-CN,zh;q=0.9,en;q=0.8"), "zh")
+        self.assertEqual(select_lang(None, "en-US,en;q=0.9,zh;q=0.8"), "en")
+        self.assertEqual(select_lang("fr", "zh-TW"), "zh")
+        self.assertEqual(select_lang(None, "fr-FR,de;q=0.8"), "en")
+        self.assertEqual(select_lang(None, None), "en")
+
+    def test_render_escapes_dynamic_values(self) -> None:
+        cfg = load_config(include_env=False)
+        cfg.providers["deepseek"].aliases = ["<b>&\"'"]
+        html = render_homepage(cfg, 'http://x/<script>"', "en")
+        self.assertNotIn('<script>"', html)
+        self.assertEqual(html.count("<script>"), 1)
+        self.assertIn("&lt;script&gt;", html)
+        self.assertIn("&quot;", html)
+        self.assertIn("&lt;b&gt;&amp;&quot;&#x27;", html)
+
+    def test_render_without_default_provider(self) -> None:
+        cfg = load_config(include_env=False)
+        html = render_homepage(cfg, "http://127.0.0.1:8787", "zh")
+        self.assertIn("http://127.0.0.1:8787/&lt;provider&gt;/v1/models", html)
+        self.assertIn("deepseek", html)
+        self.assertIn(">—<", html)
+
+    def test_provider_selector_renders_options_and_tokens(self) -> None:
+        cfg = load_config(include_env=False)
+        cfg.providers["deepseek"].aliases = ['<b>&"']
+        html = render_homepage(cfg, "http://127.0.0.1:8787", "en")
+        self.assertEqual(html.count("<select data-provider-select>"), 2)
+        self.assertIn(
+            '<option value="deepseek" data-base-url="https://api.deepseek.com/v1" '
+            'data-env-key="DEEPSEEK_API_KEY" selected>deepseek (&lt;b&gt;&amp;&quot;)</option>',
+            html,
+        )
+        self.assertIn(
+            '<option value="moonshot" data-base-url="https://api.moonshot.cn/v1" '
+            'data-env-key="MOONSHOT_API_KEY">moonshot (kimi)</option>',
+            html,
+        )
+        self.assertIn(
+            '<option value="opencode-go" data-base-url="https://opencode.ai/inference/go/v1" '
+            'data-env-key="OPENCODE_GO_API_KEY">opencode-go</option>',
+            html,
+        )
+        self.assertIn("<span data-provider-token>deepseek</span>", html)
+        self.assertIn(
+            "<span data-provider-base-url>https://api.deepseek.com/v1</span>", html
+        )
+        self.assertIn("<span data-provider-env-key>DEEPSEEK_API_KEY</span>", html)
+
+    def test_three_steps_describe_online_codex_usage(self) -> None:
+        cfg = load_config(include_env=False)
+        html = render_homepage(cfg, "http://127.0.0.1:8787", "zh")
+        step_blocks = re.findall(r'<ol class="steps">(.*?)</ol>', html, re.DOTALL)
+        self.assertEqual(len(step_blocks), 2)
+        for block in step_blocks:
+            self.assertIn("model_catalog_url", block)
+            self.assertNotIn("model_catalog_json", block)
+            self.assertNotIn("codexcat fetch", block)
+        self.assertIn("model_catalog_json", html)
+        self.assertIn("codexcat fetch", html)
+
+    def test_render_does_not_reexpand_placeholders(self) -> None:
+        cfg = load_config(include_env=False)
+        html = render_homepage(cfg, "http://x/{{PROVIDER_LIST}}", "en")
+        # The list appears once per locale block (zh + en), not in URL placeholders.
+        self.assertEqual(html.count("<li><code>"), 2 * len(cfg.providers))
+        self.assertIn("http://x/{{PROVIDER_LIST}}", html)
+
+    def test_root_serves_html_with_dynamic_config(self) -> None:
+        server, port = self._start("deepseek")
+        try:
+            base = f"http://127.0.0.1:{port}"
+            req = urllib.request.Request(base + "/", headers={"Accept-Language": "zh-CN,zh;q=0.9"})
+            with urllib.request.urlopen(req) as r:
+                self.assertEqual(r.status, 200)
+                self.assertTrue(r.headers["Content-Type"].startswith("text/html"))
+                self.assertEqual(r.headers["X-Content-Type-Options"], "nosniff")
+                self.assertEqual(r.headers["Vary"], "Accept-Language")
+                self.assertIn("default-src 'none'", r.headers["Content-Security-Policy"])
+                html = r.read().decode("utf-8")
+            self.assertIn("https://github.com/borgle/codex-model-catalog/issues", html)
+            self.assertIn('lang="zh"', html)
+            self.assertIn('data-locale="en"', html)
+            self.assertIn(base, html)
+            self.assertIn("deepseek", html)
+            self.assertIn("kimi", html)
+            self.assertIn("codexcat fetch", html)
+            ids = re.findall(r'\bid="([^"]+)"', html)
+            self.assertEqual(len(ids), len(set(ids)))
+
+            req_en = urllib.request.Request(base + "/?lang=en", headers={"Accept-Language": "zh-CN"})
+            with urllib.request.urlopen(req_en) as r:
+                self.assertIn('data-lang="en"', r.read().decode("utf-8"))
+
+            req_head = urllib.request.Request(base + "/", method="HEAD")
+            with urllib.request.urlopen(req_head) as r:
+                self.assertEqual(r.status, 200)
+                self.assertTrue(r.headers["Content-Type"].startswith("text/html"))
+                self.assertEqual(r.read(), b"")
+
+            for path in ("/health", "/livez", "/readyz"):
+                with urllib.request.urlopen(base + path) as r:
+                    self.assertTrue(json.loads(r.read())["ok"])
+                    self.assertTrue(r.headers["Content-Type"].startswith("application/json"))
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_root_proto_and_escaping_from_headers(self) -> None:
+        server, port = self._start()
+        try:
+            base = f"http://127.0.0.1:{port}"
+            req = urllib.request.Request(base + "/", headers={"X-Forwarded-Proto": "javascript"})
+            with urllib.request.urlopen(req) as r:
+                html = r.read().decode("utf-8")
+            self.assertIn(base, html)
+            self.assertNotIn("javascript://", html)
+            req_https = urllib.request.Request(
+                base + "/", headers={"X-Forwarded-Proto": "https, http", "Host": f"example.test:{port}"}
+            )
+            with urllib.request.urlopen(req_https) as r:
+                html = r.read().decode("utf-8")
+            self.assertIn(f"https://example.test:{port}", html)
+            req_upper = urllib.request.Request(
+                base + "/", headers={"X-Forwarded-Proto": "HTTPS", "Host": f"upper.test:{port}"}
+            )
+            with urllib.request.urlopen(req_upper) as r:
+                html = r.read().decode("utf-8")
+            self.assertIn(f"https://upper.test:{port}", html)
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            try:
+                conn.putrequest("GET", "/", skip_host=True)
+                conn.putheader("Host", "evil<script>")
+                conn.endheaders()
+                resp = conn.getresponse()
+                html = resp.read().decode("utf-8")
+            finally:
+                conn.close()
+            self.assertNotIn("evil<script>", html)
+            self.assertIn("evil&lt;script&gt;", html)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class StandaloneHomepageTests(unittest.TestCase):
+    def test_standalone_renders_homepage(self) -> None:
+        import importlib.util
+
+        path = ROOT / "standalone" / "codexcat.py"
+        spec = importlib.util.spec_from_file_location("codexcat_standalone", path)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        spec.loader.exec_module(mod)
+        cfg = mod.load_config(include_env=False)
+        html = mod.render_homepage(cfg, "http://127.0.0.1:8787", "zh")
+        self.assertIn("http://127.0.0.1:8787", html)
+        self.assertIn("codexcat fetch", html)
+
+        server = mod.create_server(cfg)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{server.server_address[1]}/") as r:
+                self.assertTrue(r.headers["Content-Type"].startswith("text/html"))
+                self.assertIn("codexcat fetch", r.read().decode("utf-8"))
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

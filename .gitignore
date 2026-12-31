@@ -11,6 +11,7 @@ build/
 typescript/node_modules/
 typescript/dist/
 typescript/src/providers.data.ts
+typescript/src/homepage.data.ts
 typescript/LICENSE
 npm-debug.log*
 

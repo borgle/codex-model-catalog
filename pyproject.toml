@@ -50,8 +50,10 @@ include = [
   "src/codex_model_catalog",
   "spec/providers.json",
   "spec/providers.schema.json",
+  "spec/homepage.html",
   "tests",
   "README.md",
+  "README.zh-CN.md",
   "README.pypi.md",
   "LICENSE",
   "pyproject.toml",
@@ -62,6 +64,7 @@ packages = ["src/codex_model_catalog"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "spec/providers.json" = "codex_model_catalog/providers.json"
+"spec/homepage.html" = "codex_model_catalog/homepage.html"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

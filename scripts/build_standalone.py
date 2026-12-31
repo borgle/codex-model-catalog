@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle src/codex_model_catalog + spec/providers.json into a single auditable Python file."""
+"""Bundle src/codex_model_catalog + spec/providers.json + spec/homepage.html into a single auditable Python file."""
 
 from __future__ import annotations
 
@@ -10,9 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "codex_model_catalog"
 SPEC = ROOT / "spec" / "providers.json"
+HOMEPAGE = ROOT / "spec" / "homepage.html"
 OUT = ROOT / "standalone" / "codexcat.py"
 
-MODULE_ORDER = ["config.py", "convert.py", "http_client.py", "server.py", "cli.py"]
+MODULE_ORDER = ["config.py", "convert.py", "http_client.py", "homepage.py", "server.py", "cli.py"]
 
 
 def strip_module_boilerplate(source: str) -> str:
@@ -58,6 +59,7 @@ def extract_version() -> str:
 
 def build() -> None:
     providers_data = json.loads(SPEC.read_text(encoding="utf-8"))
+    homepage_text = HOMEPAGE.read_text(encoding="utf-8")
     version = extract_version()
     providers_literal = json.dumps(providers_data, indent=2, ensure_ascii=False)
     providers_literal = providers_literal.replace(": true", ": True").replace(": false", ": False").replace(": null", ": None")
@@ -66,7 +68,7 @@ def build() -> None:
         "#!/usr/bin/env python3",
         '"""',
         "Standalone single-file build of codex-model-catalog (codexcat).",
-        "Generated from src/codex_model_catalog + spec/providers.json by scripts/build_standalone.py.",
+        "Generated from src/codex_model_catalog + spec/providers.json + spec/homepage.html by scripts/build_standalone.py.",
         "Zero third-party dependencies. Runs on Python 3.10+ (TOML configs require 3.11+).",
         '"""',
         "",
@@ -76,6 +78,8 @@ def build() -> None:
         "",
         f"BUILTIN_CONFIG = {providers_literal}",
         "",
+        f"EMBEDDED_HOMEPAGE_TEMPLATE = {homepage_text!r}",
+        "",
     ]
 
     for name in MODULE_ORDER:
@@ -84,6 +88,13 @@ def build() -> None:
             code = re.sub(
                 r"def _load_builtin_raw\(\) -> dict\[str, Any\]:.*?(?=\n\ndef )",
                 "def _load_builtin_raw() -> dict[str, Any]:\n    return json.loads(json.dumps(BUILTIN_CONFIG))",
+                code,
+                flags=re.DOTALL,
+            )
+        if name == "homepage.py":
+            code = re.sub(
+                r"def _load_template\(\) -> str:.*?(?=\n\ndef )",
+                "def _load_template() -> str:\n    return EMBEDDED_HOMEPAGE_TEMPLATE",
                 code,
                 flags=re.DOTALL,
             )

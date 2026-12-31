@@ -1,3 +1,4 @@
+import { renderHomepage, selectLang } from "./homepage.js";
 import { BUILTIN_SPEC } from "./providers.data.js";
 
 export const EFFORT_DESC: Readonly<Record<string, string>> = {
@@ -657,7 +658,21 @@ export async function handleRequest(
 
   try {
     const path = url.pathname;
-    if (["/", "/health", "/livez", "/readyz"].includes(path)) {
+    if (path === "/") {
+      const lang = selectLang(url.searchParams.get("lang"), request.headers.get("accept-language"));
+      const body = renderHomepage(config, url.origin, lang);
+      const headers = new Headers({
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Length": String(new TextEncoder().encode(body).byteLength),
+        "Vary": "Accept-Language",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy":
+          "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
+      });
+      return new Response(isHead ? null : body, { status: 200, headers });
+    }
+    if (["/health", "/livez", "/readyz"].includes(path)) {
       return jsonResponse(
         200,
         {

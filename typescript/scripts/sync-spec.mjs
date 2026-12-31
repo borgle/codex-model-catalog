@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const specPath = resolve(here, "../../spec/providers.json");
 const outPath = resolve(here, "../src/providers.data.ts");
+const homepagePath = resolve(here, "../../spec/homepage.html");
+const homepageOut = resolve(here, "../src/homepage.data.ts");
 const licenseSrc = resolve(here, "../../LICENSE");
 const licenseDest = resolve(here, "../LICENSE");
 
@@ -14,5 +16,10 @@ export const BUILTIN_SPEC = ${JSON.stringify(spec, null, 2)} as const;
 `;
 
 writeFileSync(outPath, content, "utf8");
+const homepage = readFileSync(homepagePath, "utf8");
+const homepageContent = `// Auto-generated from spec/homepage.html by scripts/sync-spec.mjs. Do not edit manually.
+export const HOMEPAGE_TEMPLATE = ${JSON.stringify(homepage)};
+`;
+writeFileSync(homepageOut, homepageContent, "utf8");
 copyFileSync(licenseSrc, licenseDest);
-console.log(`Synced ${specPath} -> ${outPath} and copied LICENSE`);
+console.log(`Synced ${specPath} -> ${outPath}, ${homepagePath} -> ${homepageOut}, and copied LICENSE`);

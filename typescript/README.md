@@ -22,6 +22,8 @@ npm install -g codex-model-catalog
 codexcat --port 8787
 ```
 
+After starting the server, open `http://127.0.0.1:8787/` for the built-in usage manual homepage (server-rendered with your current configuration; switch languages with `?lang=zh|en`).
+
 CLI options:
 
 ```text
@@ -54,7 +56,8 @@ Edge runtime entries are also exported:
 
 ## Endpoints
 
-- `GET /health` (`/`, `/livez`, `/readyz`): health check (`HEAD` supported)
+- `GET /`: usage manual / landing page (HTML, `?lang=zh|en`, server-rendered with current config)
+- `GET /health` (`/livez`, `/readyz`): JSON health check (`HEAD` supported)
 - `GET /providers` (`/v1/providers`): configured provider URLs and aliases
 - `GET /{provider}/v1/models` (`/{provider}/models`): converted Codex model catalog
 - `GET /v1/models`: enabled when `--default-provider` / `DEFAULT_PROVIDER` is set
@@ -77,7 +80,7 @@ Built-in providers include: `deepseek`, `openrouter`, `openai`, `xai`, `groq`, `
 
 ## Other Deployment Options & Docs
 
-Python / PyPI (`uvx codex-model-catalog`), Docker (GHCR multi-arch), single-file auditable script, one-click Cloudflare Workers & Vercel Edge deploy buttons, and full Chinese documentation are available on GitHub:
+Python / PyPI (`uvx codex-model-catalog`), Docker (GHCR multi-arch), single-file auditable script, one-click Cloudflare Workers & Vercel Edge deploy buttons, and English/Chinese documentation are available on GitHub:
 
 - Repository: https://github.com/borgle/codex-model-catalog
 - Cloudflare Workers guide: https://github.com/borgle/codex-model-catalog/tree/main/typescript
