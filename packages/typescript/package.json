@@ -1,6 +1,6 @@
 {
   "name": "codex-model-catalog",
-  "version": "0.1.3",
+  "version": "1.0.0",
   "description": "Self-hosted, zero-dependency Codex model-catalog proxy for Node.js, Bun, Cloudflare Workers, and Vercel Edge.",
   "license": "MIT",
   "type": "module",

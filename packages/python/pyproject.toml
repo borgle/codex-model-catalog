@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "codex-model-catalog"
-version = "0.1.3"
+version = "1.0.0"
 description = "Self-hosted, zero-dependency local service converting OpenAI-compatible /models responses into Codex model catalogs."
 readme = "README.md"
 license = { text = "MIT" }
